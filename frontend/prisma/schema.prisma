@@ -1,0 +1,78 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int          @id @default(autoincrement())
+  email      String       @db.VarChar(255) @unique
+  name       String?      @db.VarChar(100)
+  password   String       @db.VarChar(255)
+  createdAt  DateTime     @default(now()) @map("created_at")
+  predictions Prediction[]
+
+  @@index([email])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Prediction {
+  id                Int       @id @default(autoincrement())
+  createdAt         DateTime  @default(now()) @map("created_at")
+  
+  // Demographic Features
+  age               Int
+  gender            String    @db.VarChar(10)
+  raceAfricanAmerican Boolean @default(false) @map("race_african_american")
+  raceAsian         Boolean   @default(false) @map("race_asian")
+  raceCaucasian     Boolean   @default(false) @map("race_caucasian")
+  raceHispanic      Boolean   @default(false) @map("race_hispanic")
+  raceOther         Boolean   @default(false) @map("race_other")
+  
+  // Medical History
+  hypertension      Boolean   @default(false)
+  heartDisease      Boolean   @default(false) @map("heart_disease")
+  smokingHistory    String?   @db.VarChar(20) @map("smoking_history")
+  
+  // Clinical Measurements
+  bmi               Float
+  hba1cLevel        Float     @map("hbA1c_level")
+  bloodGlucoseLevel Int       @map("blood_glucose_level")
+  
+  // Prediction Results
+  isDiabetes        Boolean   @map("is_diabetes")
+  probability       Float
+  riskLevel         String    @db.VarChar(10) @map("risk_level")
+  
+  // Foreign Keys
+  userId            Int?      @map("user_id")
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([createdAt])
+  @@index([riskLevel])
+  @@index([isDiabetes])
+  @@index([age])
+  @@index([userId])
+  @@map("predictions")
+}
+
+model PredictionStat {
+  id               Int      @id @default(autoincrement())
+  date             DateTime @default(now())
+  totalPredictions Int      @default(0) @map("total_predictions")
+  diabetesDetected Int      @default(0) @map("diabetes_detected")
+  lowRisk          Int      @default(0) @map("low_risk")
+  mediumRisk       Int      @default(0) @map("medium_risk")
+  highRisk         Int      @default(0) @map("high_risk")
+  avgProbability   Float    @default(0.0) @map("avg_probability")
+  
+  @@index([date])
+  @@map("prediction_stats")
+}
